@@ -1,0 +1,19 @@
+from typing import Annotated
+from simplibs.rules import regex
+
+
+str_no_whitespace = Annotated[str, regex(r"\A\S*\Z")]
+"""Validated type for a string containing no whitespace characters at all.
+
+Init Params:
+    (no parameters)
+
+Validation pipeline:
+    1. Value must be of type `str`.
+    2. Value must fully match the pattern `\\A\\S*\\Z` (no whitespace
+       characters anywhere in the string).
+
+Example:
+    @validate_call
+    def process(value: str_no_whitespace): ...
+"""

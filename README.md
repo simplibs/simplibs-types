@@ -3,46 +3,47 @@
 [![PyPI](https://img.shields.io/pypi/v/simplibs-types)](https://pypi.org/project/simplibs-types/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/simplibs/simplibs-types/blob/main/LICENSE)
+[![tests](https://github.com/simplibs/simplibs-types/actions/workflows/tests.yml/badge.svg)](https://github.com/simplibs/simplibs-types/actions)
 
-**Named, reusable validated types — a pure type-definition library, built on
-[`simplibs-rules`](https://pypi.org/project/simplibs-rules/).**
+**Ready-made validated types for the most common cases — `int_positive`, `str_email`, `list_of(...)` — built on `simplibs-rules`, with no logic of their own.**
 
-A `Rule` from `simplibs-rules` answers "does this value satisfy me?". `simplibs-types`
-provides a catalog of ready-made, documented, composed `Annotated` types for constraints
-that come up again and again — instead of repeating `Annotated[int, greater_than(0)]`
-by hand at every call site.
+A rule from [`simplibs-rules`](https://pypi.org/project/simplibs-rules/) answers one question: does this value satisfy me? `simplibs-types` gives the usual answers a name. Instead of writing `Annotated[int, is_integer & greater_than(0)]` at every call site, you write `int_positive`. The library is a catalog of 136 such definitions for numbers, strings, bytes and collections; each one is a plain `typing.Annotated`, and each carries its own docstring, so it explains itself on hover. The checking is done by whatever validates the annotation, for instance `validate_call` of `simplibs-validate`.
 
 ```python
-from simplibs.types import int_positive, str_email
+from simplibs.types import int_positive, int_port, str_email
 from simplibs.validate import validate_call
 
 @validate_call
-def register(age: int_positive, email: str_email) -> None:
-    ...
+def connect(email: str_email, port: int_port, retries: int_positive) -> None: ...
 
-register(25, "user@example.com")   # validated automatically
-register(-5, "not-an-email")       # raises ValidationError
+connect("user@example.com", 8080, 3)     # fine
+connect("user@example.com", True, 3)     # raises ValidationError: a bool is not a number
 ```
 
-Every type ships with its own docstring, so it stays self-explanatory on hover — no
-need to open a browser tab just to remember what `int_uint8` means.
+> The types are built from the rules of [`simplibs-rules`](https://pypi.org/project/simplibs-rules/) and enforced by a validator such as [`simplibs-validate`](https://pypi.org/project/simplibs-validate/) (`validate_call`, `validate_dataclass`). This library only gives the combinations a name.
 
 ---
 
 ## 🧭 The Core Philosophy
 
-`simplibs-types` defines nothing new at the rule level — every constraint it enforces
-comes straight from [`simplibs-rules`](https://pypi.org/project/simplibs-rules/). What
-it adds is *naming*: a library of ready-made, documented, composed types for the
-constraints that come up again and again (`int_positive`, `dict_not_empty`,
-`str_email`, ...).
+The usual way to constrain a value is to repeat an annotation at every call site, a little different each time, and to forget the traps on the way: `True` is an `int`, `NaN` is never outside a range, and `$` matches just before a trailing newline. `simplibs-types` takes those traps seriously:
 
-This is deliberately *not* a new validation mechanism: presets are built directly on top
-of standard `Annotated[type_, *rules]`, and the actual checking happens inside
-`simplibs-rules`' decomposition engine when invoked by runtime validators such as
-`simplibs-validate`'s `validate_call`/`validate_dataclass`. `simplibs-types` itself is
-purely a catalog of named type definitions — it ships no validation logic of its own
-and depends solely on [`simplibs-rules`](https://pypi.org/project/simplibs-rules/).
+* **A name instead of a repeated expression.** `int_port` says what it is, and one definition serves every call site.
+* **No logic of its own.** Every type is a definition: an `Annotated` made of rules from `simplibs-rules`, or a factory that returns one. Nothing here checks anything; the validator does.
+* **A type says what it refuses.** A `bool` is not a number, `NaN` is not in a range, a trailing newline is not part of an email. Each of these is a case in the tests, not a hope.
+* **Layers that only look left.** `simplibs-exception` ← `simplibs-rules` ← `simplibs-types`: every layer imports only from those before it.
+
+```python
+from simplibs.types import int_port
+from simplibs.validate import validate_call
+
+@validate_call
+def listen(port: int_port) -> None: ...
+
+listen(8080)     # fine
+listen(True)     # raises ValidationError: True is a bool, not an int
+listen(70000)    # raises ValidationError: above 65535
+```
 
 ---
 
@@ -52,9 +53,9 @@ and depends solely on [`simplibs-rules`](https://pypi.org/project/simplibs-rules
 pip install simplibs-types
 ```
 
-[`simplibs-rules`](https://pypi.org/project/simplibs-rules/) is installed automatically
-as a dependency. Runtime validation decorators like `validate_call` or `validate_dataclass`
-can be used via [`simplibs-validate`](https://pypi.org/project/simplibs-validate/).
+Requires Python 3.11+. Runtime dependencies (installed automatically): [`simplibs-rules`](https://pypi.org/project/simplibs-rules/) (the rules every type is built from); [`simplibs-exception`](https://pypi.org/project/simplibs-exception/) (the structured error card of `str_one_of` and `int_one_of`). To enforce the types you need a validator such as [`simplibs-validate`](https://pypi.org/project/simplibs-validate/), which is not a dependency.
+
+> ⚠️ **Migration note (v0.2.0 → v1.0.0):** `int_multiple_of` was removed; use `int_divisible_by`. The integer types now refuse `True` and `False`. `list_of`, `set_of` and `tuple_of` refuse a bare `lambda` (wrap it in `user_rule`), and the string types that check a format no longer accept a trailing newline.
 
 ---
 
@@ -67,255 +68,152 @@ from simplibs.types import int_positive
 from simplibs.validate import validate_call
 
 @validate_call
-def set_quantity(amount: int_positive) -> None:
-    ...
+def set_quantity(amount: int_positive) -> None: ...
 
-set_quantity(3)     # OK
-set_quantity(-1)    # raises ValidationError
+set_quantity(3)     # fine
+set_quantity(-1)    # raises ValidationError: not above zero
 ```
 
-### Level 2: Use a parameterized preset
+### Level 2: A type with a parameter
 
-Some types take arguments and return a fresh `Annotated` construct each time they're
-called:
+A factory takes the limits and returns a type. Name it once, use it everywhere:
 
 ```python
-from simplibs.types import str_length_range
+from simplibs.types import str_length_range, int_in_range
+from simplibs.validate import validate_call
 
 Username = str_length_range(3, 20)
+Dice = int_in_range(1, 6)
 
 @validate_call
-def create_account(username: Username) -> None:
-    ...
+def create_account(username: Username, lucky: Dice) -> None: ...
+
+create_account("ada", 4)    # fine
+create_account("ab", 4)     # raises ValidationError: the username is shorter than 3
 ```
 
-### Level 3: Define your own named type
+### Level 3: A rule for every item
+
+```python
+from simplibs.types import int_percentage, str_slug, list_of, dict_values_of
+from simplibs.validate import validate_call
+
+Tags = list_of(str_slug)
+Grades = dict_values_of(int_percentage)
+
+@validate_call
+def publish(tags: Tags, grades: Grades) -> None: ...
+
+publish(["news", "python"], {"math": 90})    # fine
+publish(["Not A Slug"], {"math": 90})        # raises ValidationError: an item is not a slug
+```
+
+### Level 4: A type of your own
+
+A type of your own is a plain `Annotated` built from rules. Put the rules next to each other with `&`; never put one of the types of this library inside another `Annotated` (see [the note below](#-a-note-on-type-checkers)).
 
 ```python
 from typing import Annotated
-from simplibs.rules import is_string, contains
+from simplibs.rules import in_range, is_integer
+from simplibs.validate import validate_call
 
-CompanyEmail = Annotated[str, is_string & contains("@simplibs.dev")]
+UserPort = Annotated[int, is_integer & in_range(1024, 65535)]
 
 @validate_call
-def notify(email: CompanyEmail) -> None:
-    ...
+def open_port(port: UserPort) -> None: ...
+
+open_port(8080)     # fine
+open_port(80)       # raises ValidationError: below 1024
+open_port(True)     # raises ValidationError: a bool is not an int
 ```
 
 ---
 
-## ⚠️ Type Checkers & Parameterized Types
+## 🛠️ Architecture & Package Structure
 
-All presets in `simplibs-types` are standard `typing.Annotated` constructs under the hood.
+```
+src/simplibs/types/
+├── collection/     ◄── dict, list, set, tuple
+└── primitive/      ◄── bool, bytes, float, int, int_float, str
+```
 
-* **Parameterless types** (e.g., `int_positive`, `str_email`): Work seamlessly with static
-  type checkers like Mypy or Pyright without any extra configuration.
-* **Parameterized factory types** (e.g., `int_gt(0)`, `str_length_range(3, 20)`): Since they
-  are generated dynamically at runtime via factory functions, static type checkers may report an issue such as:
-  > `Invalid type annotation`
-
-This is a **false positive** static analysis warning because dynamic `Annotated` instances returned by functions are evaluated at runtime, whereas static checkers expect static typing aliases.
-
-### How to handle false positive warnings
-
-1. **Ignore or suppress the warning:** You can add `# type: ignore` to line-level annotations.
-2. **Re-wrap with `Annotated` (Recommended for clean static checking):**
-   Wrap the parameterized factory result in `Annotated` once more on your side. The validation system automatically unpacks nested annotations:
+The root of the package exports every type and every factory, flat. The folders are for the people who work on the library; a user imports from the root only, and never needs to know which folder a type lives in.
 
 ```python
-from typing import Annotated
+from simplibs.types import int_positive, str_email        # ready-made types
+from simplibs.types import int_in_range, list_of           # factories: they return a type
+```
+
+---
+
+## 🧺 `collection/` — Containers
+
+Types for the four built-in containers: whether they are empty, how many items they hold, whether the items are unique, and a rule for every item, key or value. Each family takes exactly its own container.
+
+| Types | Count | What it covers | Reference |
+|-------|-------|----------------|-----------|
+| `dict_*`, `list_*`, `set_*`, `tuple_*` | 27 | emptiness, length, uniqueness, rules for items (`dict` 7, `list` 8, `set` 6, `tuple` 6) | [README_COLLECTION](https://github.com/simplibs/simplibs-types/blob/main/docs/README_COLLECTION.md) |
+
+---
+
+## 🧱 `primitive/` — Scalar types
+
+Types for the built-in scalars. The integer types refuse `bool`, the range types refuse `NaN`, and the pattern types match the whole string.
+
+| Types | Count | What it covers | Reference |
+|-------|-------|----------------|-----------|
+| `bool_*` | 2 | a `bool` with a fixed value | [README_BOOL](https://github.com/simplibs/simplibs-types/blob/main/docs/README_BOOL.md) |
+| `bytes_*` | 6 | emptiness and length of `bytes` | [README_BYTES](https://github.com/simplibs/simplibs-types/blob/main/docs/README_BYTES.md) |
+| `float_*` | 18 | sign, special values, everyday ranges, comparisons | [README_FLOAT](https://github.com/simplibs/simplibs-types/blob/main/docs/README_FLOAT.md) |
+| `int_*` | 36 | sign, parity, bit widths, everyday ranges, comparisons, divisibility, fixed values | [README_INT](https://github.com/simplibs/simplibs-types/blob/main/docs/README_INT.md) |
+| `int_float_*` | 8 | a value that may be an `int` or a `float`: sign, finiteness, range | [README_INT_FLOAT](https://github.com/simplibs/simplibs-types/blob/main/docs/README_INT_FLOAT.md) |
+| `str_*` | 39 | emptiness, character classes, naming styles, formats, length, content | [README_STR](https://github.com/simplibs/simplibs-types/blob/main/docs/README_STR.md) |
+
+---
+
+## 🧰 A Note on Type Checkers
+
+A type without parameters (`int_positive`, `str_email` …) is a plain `Annotated` alias, and every type checker reads it as the type it wraps. A factory is a function call, and a checker does not accept a call as an annotation: `mypy` reports `Variable "Username" is not valid as a type` for `Username = str_length_range(3, 20)`. This pattern satisfies the checker and keeps the validation (checked with `mypy`):
+
+```python
+from typing import TYPE_CHECKING
 from simplibs.types import str_length_range
 
-# Avoids static type checker errors while preserving full runtime validation
-Username = Annotated[str, str_length_range(3, 20)]
+if TYPE_CHECKING:
+    Username = str                          # what the type checker sees
+else:
+    Username = str_length_range(3, 20)      # what the validator sees
 ```
 
----
-
-## 📖 Preset Catalog
-
-Every preset below is built on `Annotated[type_, *rules]` and fully documented on hover.
-Parameterless presets (`int_positive`, `dict_not_empty`, ...) are ready-made `Annotated`
-constants; parameterized ones (`int_gt`, `str_length_range`, ...) are factory functions
-that build a fresh `Annotated` construct per call.
-
-### 1. Collections
-
-Validated types for `dict`, `list`, `set`, and `tuple` — non-emptiness, length
-constraints, uniqueness, and per-item rules.
-
-| Type                    | Description                                     | Parameters         |
-|--------------------------|--------------------------------------------------|----------------------|
-| `dict_not_empty`        | Non-empty dictionary.                           | —                   |
-| `dict_length`           | Dictionary with an exact number of items.       | `exact: int`        |
-| `dict_min_length`       | Dictionary with a minimum number of items.      | `min_length: int`   |
-| `dict_max_length`       | Dictionary with a maximum number of items.      | `max_length: int`   |
-| `list_not_empty`        | Non-empty list.                                 | —                   |
-| `list_unique`           | List with all unique items.                     | —                   |
-| `list_unique_not_empty` | Non-empty list with all unique items.           | —                   |
-| `list_of`               | List whose every item satisfies a given rule.   | `item_rule`         |
-| `list_length`           | List with an exact number of items.             | `exact: int`        |
-| `list_min_length`       | List with a minimum number of items.            | `min_length: int`   |
-| `list_max_length`       | List with a maximum number of items.            | `max_length: int`   |
-| `set_not_empty`         | Non-empty set.                                  | —                   |
-| `set_of`                | Set whose every item satisfies a given rule.    | `item_rule`         |
-| `set_length`            | Set with an exact number of items.              | `exact: int`        |
-| `set_min_length`        | Set with a minimum number of items.             | `min_length: int`   |
-| `set_max_length`        | Set with a maximum number of items.             | `max_length: int`   |
-| `tuple_not_empty`       | Non-empty tuple.                                | —                   |
-| `tuple_of`              | Tuple whose every item satisfies a given rule.  | `item_rule`         |
-| `tuple_length`          | Tuple with an exact number of items.            | `exact: int`        |
-| `tuple_min_length`      | Tuple with a minimum number of items.           | `min_length: int`   |
-| `tuple_max_length`      | Tuple with a maximum number of items.           | `max_length: int`   |
-
-➡️ [Full reference (README_TYPES_COLLECTIONS)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_COLLECTIONS.md)
-
-### 2. Numeric
-
-Validated types for `int`, `float`, and the `int | float` union (`number_*`) — sign,
-zero, parity, ranges, and special float states (NaN, infinity).
-
-| Type                     | Description                                       | Parameters                       |
-|----------------------------|------------------------------------------------------|-------------------------------------|
-| `int_positive`           | Positive integer.                                  | —                                 |
-| `int_negative`           | Negative integer.                                  | —                                 |
-| `int_non_negative`       | Non-negative integer.                              | —                                 |
-| `int_non_positive`       | Non-positive integer.                              | —                                 |
-| `int_zero`               | Integer equal to zero.                             | —                                 |
-| `int_not_zero`           | Integer not equal to zero.                         | —                                 |
-| `int_even`               | Even integer.                                      | —                                 |
-| `int_odd`                | Odd integer.                                       | —                                 |
-| `int_positive_even`      | Positive, even integer.                            | —                                 |
-| `int_positive_odd`       | Positive, odd integer.                             | —                                 |
-| `int_non_negative_even`  | Non-negative, even integer.                        | —                                 |
-| `int_uint8`              | Integer in unsigned 8-bit range [0, 255].          | —                                 |
-| `int_int8`               | Integer in signed 8-bit range [-128, 127].         | —                                 |
-| `int_percentage`         | Integer percentage [0, 100].                       | —                                 |
-| `int_port`               | Integer network port [0, 65535].                   | —                                 |
-| `int_year`               | Integer calendar year [1, 9999].                   | —                                 |
-| `int_month`              | Integer calendar month [1, 12].                    | —                                 |
-| `int_day_of_month`       | Integer day of month [1, 31].                      | —                                 |
-| `int_hour`               | Integer hour, 24h clock [0, 23].                   | —                                 |
-| `int_minute`             | Integer minute [0, 59].                            | —                                 |
-| `int_second`             | Integer second [0, 59].                            | —                                 |
-| `int_gt` / `int_ge`      | Integer greater than / or equal to a threshold.    | `threshold: int`                  |
-| `int_lt` / `int_le`      | Integer less than / or equal to a threshold.       | `threshold: int`                  |
-| `int_eq` / `int_ne`      | Integer equal / not equal to a specific value.     | `expected`/`forbidden: int`       |
-| `int_in_range`           | Integer within an inclusive range.                 | `min_val: int, max_val: int`      |
-| `int_divisible_by`       | Integer evenly divisible by a divisor.             | `divisor: int`                    |
-| `int_multiple_of`        | Alias of `int_divisible_by`.                       | `divisor: int`                    |
-| `float_positive`         | Positive float.                                    | —                                 |
-| `float_negative`         | Negative float.                                    | —                                 |
-| `float_non_negative`     | Non-negative float.                                | —                                 |
-| `float_non_positive`     | Non-positive float.                                | —                                 |
-| `float_zero`             | Float equal to zero.                               | —                                 |
-| `float_not_zero`         | Float not equal to zero.                           | —                                 |
-| `float_finite`           | Finite float (not NaN, not infinite).              | —                                 |
-| `float_not_nan`          | Float that is not NaN.                             | —                                 |
-| `float_not_infinite`     | Float that is not +/-infinity.                     | —                                 |
-| `float_probability`      | Float in [0.0, 1.0].                               | —                                 |
-| `float_percentage`       | Float in [0.0, 100.0].                             | —                                 |
-| `float_latitude`         | Float in [-90.0, 90.0].                            | —                                 |
-| `float_longitude`        | Float in [-180.0, 180.0].                          | —                                 |
-| `float_gt` / `float_ge`  | Float greater than / or equal to a threshold.      | `threshold: float`                |
-| `float_lt` / `float_le`  | Float less than / or equal to a threshold.         | `threshold: float`                |
-| `float_in_range`         | Float within an inclusive range.                   | `min_val: float, max_val: float`  |
-| `number_positive`        | Positive number (int or float).                    | —                                 |
-| `number_negative`        | Negative number (int or float).                    | —                                 |
-| `number_non_negative`    | Non-negative number (int or float).                | —                                 |
-| `number_non_positive`    | Non-positive number (int or float).                | —                                 |
-| `number_zero`            | Number equal to zero.                              | —                                 |
-| `number_not_zero`        | Number not equal to zero.                          | —                                 |
-| `number_finite`          | Finite number (int or float).                      | —                                 |
-| `number_in_range`        | Number within an inclusive range.                  | `min_val, max_val: Any`           |
-
-➡️ [Full reference — integers (README_TYPES_INT)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_INT.md)  
-➡️ [Full reference — floats & numbers (README_TYPES_FLOAT)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_FLOAT.md)  
-
-### 3. Boolean
-
-| Type         | Description                  | Parameters |
-|---------------|--------------------------------|------------|
-| `bool_true`  | Boolean that must be `True`. | —          |
-| `bool_false` | Boolean that must be `False`.| —          |
-
-➡️ [Full reference (README_TYPES_BOOL)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_BOOL.md)  
-
-### 4. String
-
-Validated types for `str` — emptiness/blankness, character classes, casing, patterns,
-length, and value restriction.
-
-| Type                | Description                                          | Parameters                          |
-|-----------------------|---------------------------------------------------------|----------------------------------------|
-| `str_empty`         | Empty string.                                          | —                                    |
-| `str_not_empty`     | Non-empty string.                                      | —                                    |
-| `str_blank`         | Empty or whitespace-only string.                       | —                                    |
-| `str_not_blank`     | String with at least one non-whitespace character.     | —                                    |
-| `str_whitespace`    | String consisting entirely of whitespace.              | —                                    |
-| `str_alpha`         | String consisting entirely of letters.                 | —                                    |
-| `str_alnum`         | String consisting entirely of letters and/or digits.   | —                                    |
-| `str_digit`         | String consisting entirely of digits.                  | —                                    |
-| `str_ascii`         | String consisting entirely of ASCII characters.        | —                                    |
-| `str_printable`     | String consisting entirely of printable characters.    | —                                    |
-| `str_lower`         | Entirely lowercase string.                             | —                                    |
-| `str_upper`         | Entirely uppercase string.                             | —                                    |
-| `str_title`         | Title-case string.                                     | —                                    |
-| `str_no_whitespace` | String with no whitespace characters at all.           | —                                    |
-| `str_single_line`   | String with no line breaks.                            | —                                    |
-| `str_identifier`    | String that is a valid Python identifier.              | —                                    |
-| `str_slug`          | URL-friendly slug string.                               | —                                    |
-| `str_snake_case`    | snake_case string.                                     | —                                    |
-| `str_email`         | String matching a basic email address shape.           | —                                    |
-| `str_url`           | String matching a basic HTTP(S) URL shape.             | —                                    |
-| `str_uuid`          | String in canonical UUID format.                       | —                                    |
-| `str_hex_color`     | String in 6-digit hex color format.                    | —                                    |
-| `str_length`        | String with an exact length.                           | `exact: int`                         |
-| `str_min_length`    | String with a minimum length.                          | `min_length: int`                    |
-| `str_max_length`    | String with a maximum length.                          | `max_length: int`                    |
-| `str_length_range`  | String with a length in an inclusive range.            | `min_length: int, max_length: int`   |
-| `str_starts_with`   | String starting with a given prefix.                   | `prefix: str`                        |
-| `str_ends_with`     | String ending with a given suffix.                     | `suffix: str`                        |
-| `str_contains`      | String containing a given substring.                   | `substring: str`                     |
-| `str_matches`       | String fully matching a regex pattern.                 | `pattern: str`                       |
-| `str_one_of`        | String restricted to a fixed set of allowed values.    | `*options: str`                      |
-
-➡️ [Full reference (README_TYPES_STRING)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_STRING.md)  
-
-### 5. Bytes
-
-| Type                 | Description                                | Parameters                        |
-|------------------------|-----------------------------------------------|--------------------------------------|
-| `bytes_empty`        | Empty bytes.                               | —                                  |
-| `bytes_not_empty`    | Non-empty bytes.                           | —                                  |
-| `bytes_length`       | Bytes with an exact length.                | `exact: int`                       |
-| `bytes_min_length`   | Bytes with a minimum length.               | `min_length: int`                  |
-| `bytes_max_length`   | Bytes with a maximum length.               | `max_length: int`                  |
-| `bytes_length_range` | Bytes with a length in an inclusive range. | `min_length: int, max_length: int` |
-
-➡️ [Full reference (README_TYPES_BYTES)](https://github.com/simplibs/simplibs-types/blob/main/docs/README_TYPES_BYTES.md)  
+> ⚠️ Do not wrap the result of a factory in `Annotated` again (`Annotated[str, str_length_range(3, 20)]`). The checker is satisfied, but nothing is validated at run time.
 
 ---
 
-## 💡 Why every type has a docstring
+## ⚠️ Exceptions
 
-Every preset — parameterless constant or parameterized factory alike — carries a
-docstring describing what it validates, its parameters (if any), and a usage example.
-That's a deliberate design choice: since `Annotated[type_, *rules]` doesn't surface its
-constraints in a hover tooltip on its own, the docstring is what makes `int_uint8` or
-`str_email` self-explanatory at the call site, without needing to open documentation or
-jump to the definition.
+The library defines no exception classes of its own. Where it raises itself, it raises a structured card of [`simplibs.exception`](https://pypi.org/project/simplibs-exception/), and the error names start with `TYPES_`.
+
+| Error name | Class | Wraps | Raised when |
+|------------|-------|-------|-------------|
+| `TYPES_ONE_OF_REQUIRES_OPTIONS_ERROR` | `ParamError` | `ValueError` | `str_one_of()` or `int_one_of()` is called without a single allowed value |
+
+Everything else that can go wrong around a type is reported by the libraries below this one:
+
+| Situation | How it is reported |
+|-----------|--------------------|
+| A value does not fit a type | The validator that checks the annotation raises its error (`validate_call` raises a `ValidationError`) |
+| A bad argument to a factory, such as `int_in_range(10, 0)` | The card of `simplibs-rules`, with its own `RULES_…` name |
+| A bare `lambda` as the rule of `list_of`, `set_of`, `tuple_of`, `dict_keys_of` or `dict_values_of` | The card of `simplibs-rules`; wrap the function in `user_rule(...)` |
+
+Each helper README ends with the errors of its own package.
 
 ---
 
 ## 🔗 Related libraries
 
-* **[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)** — the `Rule` base
-  class and every predicate (`is_integer`, `greater_than`, `contains`, ...) that
-  presets here are composed from.
-* **[`simplibs-validate`](https://pypi.org/project/simplibs-validate/)** — provides
-  runtime execution helpers (`validate()`, `validate_call`, `validate_dataclass`) to
-  enforce these types in functions or dataclasses at runtime.
+* **[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)** — the rules every type is built from.
+* **[`simplibs-exception`](https://pypi.org/project/simplibs-exception/)** — the structured error card of `str_one_of` and `int_one_of`.
+* **[`simplibs-validate`](https://pypi.org/project/simplibs-validate/)** — the validator that enforces the types (`validate_call`, `validate_dataclass`); not a dependency.
 
 ---
 
@@ -360,4 +258,3 @@ This library is released under the **MIT License**. Build great things!
 
 ---
 
-[▲ Back to Top](#-simplibs-types)

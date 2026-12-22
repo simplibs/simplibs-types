@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-22
+
+### ✨ Added
+
+#### `primitive/int`
+
+* `int_int16`, `int_uint16`, `int_int32`, `int_uint32`, `int_int64`, `int_uint64` — integers in the signed and unsigned 16-, 32- and 64-bit ranges, next to `int_int8` and `int_uint8`
+* `int_one_of(*options)` — an integer restricted to a fixed set of allowed values
+
+#### `primitive/str`
+
+* `str_camel_case`, `str_pascal_case`, `str_upper_snake_case` — naming styles next to `str_snake_case`
+* `str_hex`, `str_hostname`, `str_phone_e164`, `str_semver`, `str_iso_date` — strings of hexadecimal digits, hostnames, E.164 phone numbers, semantic versions and ISO 8601 dates (shape only)
+
+#### `collection`
+
+* `list_length_range(min_length, max_length)`, `tuple_length_range(...)`, `set_length_range(...)`, `dict_length_range(...)` — a number of items in an inclusive range
+* `dict_keys_of(key_rule)`, `dict_values_of(value_rule)` — a dictionary whose every key, or every value, satisfies a rule
+
+#### Exceptions
+
+* `TYPES_ONE_OF_REQUIRES_OPTIONS_ERROR` — a `ParamError` (wrapping `ValueError`) raised by `str_one_of()` and `int_one_of()` when called without a single allowed value
+
+#### Documentation
+
+* Main `README.md` rewritten in the form of the guide, with the notes on type checkers and the migration note
+* Helper READMEs in `docs/` (renamed from `README_TYPES_*.md`): `README_BOOL.md`, `README_BYTES.md`, `README_COLLECTION.md`, `README_FLOAT.md`, `README_INT.md`, `README_INT_FLOAT.md` and `README_STR.md`; every type is covered, and the `int_float_*` family has a reference of its own for the first time
+
+#### Tests & CI
+
+* `tests/test_architecture.py` and `tests/test_public_api.py` — the folder structure and the 136 public names are checked
+* Tests of every integer type for `True` and `False`, of every `float` type for `True`, of both `bool` types for `1` and `0`, and of the range types for `NaN`
+
+#### Dependencies
+
+* `simplibs-rules` — the rules every type is built from
+* `simplibs-exception` — the structured error card of `str_one_of` and `int_one_of`
+
+### 🔄 Changed
+
+* The integer types (`int_*`) and the `int_float_*` types refuse `True` and `False`: a `bool` is no longer accepted as a number
+* `list_of`, `set_of` and `tuple_of` take a rule, a plain type or another validated type; a bare `lambda` is refused at once with a `ParamError`
+* `str_one_of()` and `int_one_of()` called without an option raise an error instead of returning a type that accepts nothing
+* The internal folders were renamed (`primitives` → `primitive`, `collections` → `collection`); imports from `simplibs.types` are not affected
+* `float_percentage`, `float_probability`, `float_latitude`, `float_longitude`, `float_in_range` and `int_float_in_range` refuse `NaN`
+
+### 🐛 Fixed
+
+* `list_of`, `set_of` and `tuple_of` did not apply a validated type given as the item rule (`list_of(int_positive)` accepted `[-1]`); every item is now checked
+* `str_email`, `str_url`, `str_uuid`, `str_slug`, `str_snake_case`, `str_hex_color`, `str_single_line` and `str_no_whitespace` accepted a trailing newline (`"a@b.cz\n"`)
+* The range types listed above accepted `NaN`
+* `py.typed` is declared in `package-data`, so it is part of the built wheel
+* The README advised wrapping a factory in `Annotated` again, which switched the validation off; it now shows the `TYPE_CHECKING` pattern
+
+### 🗑️ Removed
+
+* `int_multiple_of` — an alias of `int_divisible_by`
+
+### 📋 Improved
+
+* `str_matches` documents its search semantics and how to anchor a pattern (`\A`, `\Z`)
+* `LICENSE` carries the year of the first release (2026)
+
+---
+
 ## [0.2.0] - 2026-09-25
 
 ### 🔄 Changed

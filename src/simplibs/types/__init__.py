@@ -1,10 +1,13 @@
-from .collections.dict import (
+from .collection.dict import (
     dict_not_empty,
     dict_length,
     dict_min_length,
     dict_max_length,
+    dict_length_range,
+    dict_keys_of,
+    dict_values_of,
 )
-from .collections.list import (
+from .collection.list import (
     list_not_empty,
     list_unique,
     list_unique_not_empty,
@@ -12,26 +15,29 @@ from .collections.list import (
     list_length,
     list_min_length,
     list_max_length,
+    list_length_range,
 )
-from .collections.set import (
+from .collection.set import (
     set_not_empty,
     set_of,
     set_length,
     set_min_length,
     set_max_length,
+    set_length_range,
 )
-from .collections.tuple import (
+from .collection.tuple import (
     tuple_not_empty,
     tuple_of,
     tuple_length,
     tuple_min_length,
     tuple_max_length,
+    tuple_length_range,
 )
-from .primitives.bool import (
+from .primitive.bool import (
     bool_true,
     bool_false,
 )
-from .primitives.bytes import (
+from .primitive.bytes import (
     bytes_empty,
     bytes_not_empty,
     bytes_length,
@@ -39,7 +45,7 @@ from .primitives.bytes import (
     bytes_max_length,
     bytes_length_range,
 )
-from .primitives.float import (
+from .primitive.float import (
     float_positive,
     float_negative,
     float_non_negative,
@@ -59,7 +65,7 @@ from .primitives.float import (
     float_le,
     float_in_range,
 )
-from .primitives.int import (
+from .primitive.int import (
     int_positive,
     int_negative,
     int_non_negative,
@@ -73,6 +79,12 @@ from .primitives.int import (
     int_non_negative_even,
     int_uint8,
     int_int8,
+    int_int16,
+    int_uint16,
+    int_int32,
+    int_uint32,
+    int_int64,
+    int_uint64,
     int_percentage,
     int_port,
     int_year,
@@ -89,9 +101,9 @@ from .primitives.int import (
     int_ne,
     int_in_range,
     int_divisible_by,
-    int_multiple_of,
+    int_one_of,
 )
-from .primitives.int_float import (
+from .primitive.int_float import (
     int_float_positive,
     int_float_negative,
     int_float_non_negative,
@@ -101,7 +113,7 @@ from .primitives.int_float import (
     int_float_finite,
     int_float_in_range,
 )
-from .primitives.str import (
+from .primitive.str import (
     str_empty,
     str_not_empty,
     str_blank,
@@ -120,10 +132,18 @@ from .primitives.str import (
     str_identifier,
     str_slug,
     str_snake_case,
+    str_camel_case,
+    str_pascal_case,
+    str_upper_snake_case,
     str_email,
     str_url,
     str_uuid,
     str_hex_color,
+    str_hex,
+    str_hostname,
+    str_phone_e164,
+    str_semver,
+    str_iso_date,
     str_length,
     str_min_length,
     str_max_length,
@@ -137,12 +157,15 @@ from .primitives.str import (
 
 
 __all__ = [
-    # collections/dict
+    # collection/dict — dictionaries: emptiness, length, rules for keys and values
     "dict_not_empty",
     "dict_length",
     "dict_min_length",
     "dict_max_length",
-    # collections/list
+    "dict_length_range",
+    "dict_keys_of",
+    "dict_values_of",
+    # collection/list — lists: emptiness, uniqueness, length, rule for items
     "list_not_empty",
     "list_unique",
     "list_unique_not_empty",
@@ -150,29 +173,32 @@ __all__ = [
     "list_length",
     "list_min_length",
     "list_max_length",
-    # collections/set
+    "list_length_range",
+    # collection/set — sets: emptiness, length, rule for items
     "set_not_empty",
     "set_of",
     "set_length",
     "set_min_length",
     "set_max_length",
-    # collections/tuple
+    "set_length_range",
+    # collection/tuple — tuples: emptiness, length, rule for items
     "tuple_not_empty",
     "tuple_of",
     "tuple_length",
     "tuple_min_length",
     "tuple_max_length",
-    # types/bool
+    "tuple_length_range",
+    # primitive/bool — bool: fixed truthy and falsy values
     "bool_true",
     "bool_false",
-    # types/bytes
+    # primitive/bytes — bytes: emptiness and length
     "bytes_empty",
     "bytes_not_empty",
     "bytes_length",
     "bytes_min_length",
     "bytes_max_length",
     "bytes_length_range",
-    # types/float
+    # primitive/float — float: sign, zero, NaN and infinity, ranges
     "float_positive",
     "float_negative",
     "float_non_negative",
@@ -191,7 +217,7 @@ __all__ = [
     "float_lt",
     "float_le",
     "float_in_range",
-    # types/int
+    # primitive/int — int: sign, parity, ranges, divisibility, allowed values
     "int_positive",
     "int_negative",
     "int_non_negative",
@@ -205,6 +231,12 @@ __all__ = [
     "int_non_negative_even",
     "int_uint8",
     "int_int8",
+    "int_int16",
+    "int_uint16",
+    "int_int32",
+    "int_uint32",
+    "int_int64",
+    "int_uint64",
     "int_percentage",
     "int_port",
     "int_year",
@@ -221,8 +253,8 @@ __all__ = [
     "int_ne",
     "int_in_range",
     "int_divisible_by",
-    "int_multiple_of",
-    # types/int_float
+    "int_one_of",
+    # primitive/int_float — int or float: sign, zero, finiteness, ranges
     "int_float_positive",
     "int_float_negative",
     "int_float_non_negative",
@@ -231,7 +263,7 @@ __all__ = [
     "int_float_not_zero",
     "int_float_finite",
     "int_float_in_range",
-    # types/str
+    # primitive/str — str: emptiness, character classes, naming styles, patterns, length
     "str_empty",
     "str_not_empty",
     "str_blank",
@@ -250,10 +282,18 @@ __all__ = [
     "str_identifier",
     "str_slug",
     "str_snake_case",
+    "str_camel_case",
+    "str_pascal_case",
+    "str_upper_snake_case",
     "str_email",
     "str_url",
     "str_uuid",
     "str_hex_color",
+    "str_hex",
+    "str_hostname",
+    "str_phone_e164",
+    "str_semver",
+    "str_iso_date",
     "str_length",
     "str_min_length",
     "str_max_length",
@@ -267,19 +307,30 @@ __all__ = [
 
 
 _DESIGN_NOTES = """
-# simplibs-types — Package Overview
+# simplibs-types — Package Root
 
 ## Purpose
-The top-level entry point of `simplibs-types`. Re-exports ready-made
-preset type from `presets/colections` and `presets/types`, so a caller
-never has to reach into the internal folder structure directly:
+Ready-made validated types for the most common cases, built from the rules of `simplibs-rules`. The library
+holds no logic of its own: every type is a definition (a value for `Annotated`, or a factory that returns one).
 
-    from simplibs.types import int_positive, str_email, validated_type
+## What the Root Exports
+Every validated type and every factory of the `collection` and `primitive` sub-packages, flat, so that a caller
+never reaches into the folder structure:
+
+    from simplibs.types import int_positive, str_email, list_of
+
+## What the Root Deliberately Does NOT Export
+The folders themselves (`collection`, `primitive`) and the internal `_validations`: they can be imported, but they are
+not the public interface. The public names are the types and the factories only.
+
+## `__all__`
+Defined here only (the sub-packages re-import without `__all__`) and grouped by family. `tests/test_public_api.py`
+keeps the list agreed.
 
 ## Internal Components Registry
 
-| Component            | Type      | Description                                                     |
-| :---------------------- | :-------- | :-------------------------------------------------------------------- |
-| `presets.colections.*`   | Sub-Package | Container presets (`dict`, `list`, `set`, `tuple`).                   |
-| `presets.types.*`        | Sub-Package | Scalar type presets (`bool`, `bytes`, `float`, `int`, `number`, `str`).|
+| Component    | Type        | Description                                                       |
+| :----------- | :---------- | :---------------------------------------------------------------- |
+| `collection` | Sub-Package | Types for `dict`, `list`, `set` and `tuple`.                      |
+| `primitive`  | Sub-Package | Types for `bool`, `bytes`, `float`, `int`, `int_float` and `str`. |
 """
