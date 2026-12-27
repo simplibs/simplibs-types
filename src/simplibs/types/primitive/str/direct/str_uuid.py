@@ -2,7 +2,7 @@ from typing import Annotated
 from simplibs.rules import regex
 
 
-str_uuid = Annotated[str, regex(r"\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\Z")]
+str_uuid = Annotated[str, regex(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", full_match=True)]
 """Validated type for a string in canonical UUID format.
 
 Init Params:

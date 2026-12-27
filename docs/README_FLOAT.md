@@ -12,7 +12,7 @@ These types take a `float`. A plain `5` is an `int` and is refused, even though 
 
 ## A note on `NaN`
 
-A comparison with `NaN` is never true, so a range written naively lets it through. Every range and comparison here refuses `NaN` explicitly: `float_percentage`, `float_probability`, `float_latitude`, `float_longitude`, `float_in_range` and the comparison factories. The one exception is `float_not_zero`: `NaN` is not zero, so it passes. Where only real numbers make sense, `float_finite` is the type to use.
+A comparison with `NaN` is never true, so a range written naively lets it through. The ranges and comparisons here refuse `NaN`: `float_percentage`, `float_probability`, `float_latitude`, `float_longitude`, `float_in_range` and the comparison factories. A `NaN` given as a bound or a limit to a factory is refused too, when the type is built. The one exception is `float_not_zero`: `NaN` is not zero, so it passes. Where only real numbers make sense, `float_finite` is the type to use.
 
 ## A note on negative zero
 
@@ -70,7 +70,7 @@ set_price(5)       # raises ValidationError: an int is not a float
 
 | Type | Description | Accepts | Rejects |
 |------|-------------|---------|---------|
-| `float_finite` | A finite float (neither NaN nor infinite). | `b"a"`, `b"hello"`, `bytes([1, 2, 3])` | `b""`, `bytes()`, `True` |
+| `float_finite` | A finite float (neither NaN nor infinite). | `0.0`, `36.6`, `-100.25` | `float("nan")`, `float("inf")`, `True` |
 | `float_not_nan` | A float that is not NaN. | `0.0`, `1.5`, `float("inf")` | `float("nan")`, `True` |
 | `float_not_infinite` | A float that is not +/-infinity. | `0.0`, `1.5`, `-100.25` | `float("inf")`, `float("-inf")`, `True` |
 

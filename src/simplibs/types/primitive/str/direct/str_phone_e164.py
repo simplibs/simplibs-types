@@ -2,7 +2,7 @@ from typing import Annotated
 from simplibs.rules import regex
 
 
-str_phone_e164 = Annotated[str, regex(r"\A\+[1-9][0-9]{1,14}\Z")]
+str_phone_e164 = Annotated[str, regex(r"\+[1-9][0-9]{1,14}", full_match=True)]
 """Validated type for a phone number in the E.164 format.
 
 Init Params:
@@ -11,7 +11,7 @@ Init Params:
 Validation pipeline:
     1. Value must be of type `str`.
     2. Value must fully match the pattern
-       `\\A\\+[1-9][0-9]{1,14}\\Z` —
+       `\\+[1-9][0-9]{1,14}` —
        a `+`, a country code not starting with zero and up to 15 digits in total, with no spaces or separators (e.g. `+420123456789`).
 
 Detailed description:

@@ -16,7 +16,7 @@ A format type checks the **shape**, not the existence. `str_email` accepts `a@b.
 
 ## A note on `str_matches`
 
-`str_matches(pattern)` **searches** for the pattern anywhere in the value, so `str_matches(r"[0-9]+")` also accepts `"abc123"`. To require the whole string, anchor the pattern with `\A` and `\Z` (and prefer `\Z` to `$`, which also matches before a trailing newline).
+`str_matches(pattern)` **searches** for the pattern anywhere in the value, so `str_matches(r"[0-9]+")` also accepts `"abc123"`. To require the whole string, pass `full_match=True`: `str_matches(r"[0-9]+", full_match=True)` accepts `"123"` and refuses `"abc123"` and `"123\n"`.
 
 ---
 
@@ -195,7 +195,7 @@ What the text contains, how it starts or ends, a pattern, or a closed set of all
 | `str_contains(substring: str)` | A string that must contain a given substring. | `str_contains("error")` | `"error"`, `"internal error occurred"`, `"syntax_error_log"` | `""`, `"ERROR"`, `"warning"` |
 | `str_starts_with(prefix: str)` | A string that must start with a given prefix. | `str_starts_with("https://")` | `"https://"`, `"https://example.com"` | `""`, `"http://example.com"`, `"HTTPS://example.com"` |
 | `str_ends_with(suffix: str)` | A string that must end with a given suffix. | `str_ends_with(".pdf")` | `".pdf"`, `"document.pdf"`, `"my.file.pdf"` | `""`, `"document.pdf.txt"`, `"document.PDF"` |
-| `str_matches(pattern: str)` | A string in which a given regular expression finds a match. | `str_matches(r"^\d+$")` | `"0"`, `"12345"` | `""`, `"123a"`, `"abc"` |
+| `str_matches(pattern: str, full_match: bool = False)` | A string in which a given regular expression finds a match. | `str_matches(r"^\d+$")` | `"0"`, `"12345"` | `""`, `"123a"`, `"abc"` |
 | `str_one_of(*options: str)` | A string restricted to a fixed set of allowed values. | `str_one_of("pending", "active", "closed")` | `"pending"`, `"active"`, `"closed"` | `""`, `"PENDING"`, `"unknown"` |
 
 **Example usage:**

@@ -2,7 +2,7 @@ from typing import Annotated
 from simplibs.rules import regex
 
 
-str_email = Annotated[str, regex(r"\A[^@\s]+@[^@\s]+\.[^@\s]+\Z")]
+str_email = Annotated[str, regex(r"[^@\s]+@[^@\s]+\.[^@\s]+", full_match=True)]
 """Validated type for a string matching a basic email address shape.
 
 Init Params:
@@ -10,7 +10,7 @@ Init Params:
 
 Validation pipeline:
     1. Value must be of type `str`.
-    2. Value must fully match the pattern `\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z`.
+    2. Value must fully match the pattern `[^@\\s]+@[^@\\s]+\\.[^@\\s]+`.
 
 Detailed description:
     This is a lightweight structural check (local-part @ domain . tld),

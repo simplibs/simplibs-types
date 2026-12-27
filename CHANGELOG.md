@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] - 2026-12-27
+
+### ✨ Added
+
+* `str_matches(pattern, full_match=False)` — with `full_match=True` the pattern has to cover the whole value
+
+### 🔄 Changed
+
+* A `NaN` value given to `float_percentage`, `float_probability`, `float_latitude`, `float_longitude`, `float_in_range` or `int_float_in_range` is now reported as `RULES_IN_RANGE_ERROR` (it was `RULES_IS_FINITE_ERROR`). The value is refused as before
+* A `NaN` bound or limit given to a range or comparison factory, such as `float_in_range(float("nan"), 10.0)`, is now refused with `RULES_NAN_BOUND_ERROR`
+* The format types of `str` match the whole string through `full_match=True` instead of anchors. They accept the same values; only the description in the error message differs
+* Dependencies raised to `simplibs-rules>=1.2.0` and `simplibs-exception>=1.5.0` (development: `simplibs-validate>=1.2.1`)
+
+---
+
 ## [1.0.0] - 2026-12-22
 
 ### ✨ Added

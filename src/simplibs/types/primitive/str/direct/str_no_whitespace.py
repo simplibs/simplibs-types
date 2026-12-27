@@ -2,7 +2,7 @@ from typing import Annotated
 from simplibs.rules import regex
 
 
-str_no_whitespace = Annotated[str, regex(r"\A\S*\Z")]
+str_no_whitespace = Annotated[str, regex(r"\S*", full_match=True)]
 """Validated type for a string containing no whitespace characters at all.
 
 Init Params:
@@ -10,7 +10,7 @@ Init Params:
 
 Validation pipeline:
     1. Value must be of type `str`.
-    2. Value must fully match the pattern `\\A\\S*\\Z` (no whitespace
+    2. Value must fully match the pattern `\\S*` (no whitespace
        characters anywhere in the string).
 
 Example:

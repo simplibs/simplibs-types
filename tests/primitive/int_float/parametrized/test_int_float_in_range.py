@@ -1,4 +1,5 @@
 from typing import Any
+import pytest
 from simplibs.types.primitive.int_float.parametrized.int_float_in_range import int_float_in_range
 from simplibs.validate.testing import assert_type_contract
 
@@ -48,7 +49,15 @@ def test_int_float_in_range_rejects_nan(subtests: Any) -> None:
         invalid_values=[
             float("nan"),
         ],
-        expected_error_name="IS_FINITE_ERROR",
+        expected_error_name="IN_RANGE_ERROR",
         check_value=False,
         verbose=False,
     )
+
+
+@pytest.mark.parametrize("bounds", [(float("nan"), 10), (0.0, float("nan"))])
+def test_int_float_in_range_refuses_a_nan_bound(bounds: tuple) -> None:
+    with pytest.raises(ValueError) as info:
+        int_float_in_range(*bounds)
+
+    assert info.value.error_name == "RULES_NAN_BOUND_ERROR"

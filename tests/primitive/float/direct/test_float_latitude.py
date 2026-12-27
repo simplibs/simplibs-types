@@ -41,7 +41,7 @@ def test_float_latitude_rejects_nan(subtests: Any) -> None:
         invalid_values=[
             float("nan"),
         ],
-        expected_error_name="IS_FINITE_ERROR",
+        expected_error_name="IN_RANGE_ERROR",
         check_value=False,
         verbose=False,
     )
